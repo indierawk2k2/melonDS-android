@@ -263,6 +263,7 @@ private fun getInputName(input: Input): String? {
         Input.QUICK_LOAD -> R.string.input_quick_load
         Input.REWIND -> R.string.rewind
         Input.EXIT_GAME -> R.string.input_exit_game
+        Input.TOGGLE_FPS_COUNTER -> R.string.input_toggle_fps_counter
         else -> return null
     }
 

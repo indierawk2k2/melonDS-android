@@ -149,6 +149,8 @@ class EmulatorViewModel @Inject constructor(
     private val _currentFps = MutableStateFlow<Int?>(null)
     val currentFps = _currentFps.asStateFlow()
 
+    private var fpsCounterPositionOverride: FpsCounterPosition? = null
+
     private val _toastEvent = EventSharedFlow<ToastEvent>()
     val toastEvent = _toastEvent.asSharedFlow()
 
@@ -318,6 +320,8 @@ class EmulatorViewModel @Inject constructor(
     }
 
     fun onSettingsChanged() {
+        // The FPS counter position may have been changed in the settings. Discard any temporary override
+        fpsCounterPositionOverride = null
         val currentState = _emulatorState.value
         sessionCoroutineScope.launch {
             val sessionUpdateActions = emulatorSession.updateRetroAchievementsSettings(
@@ -784,7 +788,16 @@ class EmulatorViewModel @Inject constructor(
     }
 
     fun getFpsCounterPosition(): FpsCounterPosition {
-        return settingsRepository.getFpsCounterPosition()
+        return fpsCounterPositionOverride ?: settingsRepository.getFpsCounterPosition()
+    }
+
+    fun toggleFpsCounter() {
+        fpsCounterPositionOverride = if (getFpsCounterPosition() == FpsCounterPosition.HIDDEN) {
+            // Show the counter in the configured position, or in the top left corner if it's configured to be hidden
+            settingsRepository.getFpsCounterPosition().takeUnless { it == FpsCounterPosition.HIDDEN } ?: FpsCounterPosition.TOP_LEFT
+        } else {
+            FpsCounterPosition.HIDDEN
+        }
     }
 
     private suspend fun getRomEnabledCheats(romInfo: RomInfo): List<Cheat> {

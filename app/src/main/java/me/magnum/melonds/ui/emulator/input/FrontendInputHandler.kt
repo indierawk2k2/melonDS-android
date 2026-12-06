@@ -17,6 +17,7 @@ abstract class FrontendInputHandler : IInputListener {
             Input.QUICK_LOAD -> onQuickLoad()
             Input.REWIND -> onRewind()
             Input.EXIT_GAME -> onExitGame()
+            Input.TOGGLE_FPS_COUNTER -> onToggleFpsCounter()
             else -> {}
         }
     }
@@ -43,4 +44,5 @@ abstract class FrontendInputHandler : IInputListener {
     abstract fun onQuickLoad()
     abstract fun onRewind()
     abstract fun onExitGame()
+    abstract fun onToggleFpsCounter()
 }

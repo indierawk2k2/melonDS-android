@@ -26,6 +26,7 @@ class ControllerConfiguration(configList: List<InputConfig>) {
             Input.QUICK_LOAD,
             Input.REWIND,
             Input.EXIT_GAME,
+            Input.TOGGLE_FPS_COUNTER,
         )
     }
 

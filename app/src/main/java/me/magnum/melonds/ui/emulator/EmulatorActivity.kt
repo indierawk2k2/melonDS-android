@@ -259,6 +259,11 @@ class EmulatorActivity : AppCompatActivity() {
             viewModel.exitEmulator()
         }
 
+        override fun onToggleFpsCounter() {
+            viewModel.toggleFpsCounter()
+            setupFpsCounter()
+        }
+
         private fun updateFastForwardState() {
             MelonEmulator.setFastForwardEnabled(fastForwardEnabled || fastForwardHoldEnabled)
         }
