@@ -262,6 +262,7 @@ private fun getInputName(input: Input): String? {
         Input.QUICK_SAVE -> R.string.input_quick_save
         Input.QUICK_LOAD -> R.string.input_quick_load
         Input.REWIND -> R.string.rewind
+        Input.EXIT_GAME -> R.string.input_exit_game
         else -> return null
     }
 

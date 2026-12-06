@@ -255,6 +255,10 @@ class EmulatorActivity : AppCompatActivity() {
             viewModel.onOpenRewind()
         }
 
+        override fun onExitGame() {
+            viewModel.exitEmulator()
+        }
+
         private fun updateFastForwardState() {
             MelonEmulator.setFastForwardEnabled(fastForwardEnabled || fastForwardHoldEnabled)
         }
