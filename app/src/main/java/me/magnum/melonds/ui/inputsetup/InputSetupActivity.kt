@@ -122,7 +122,7 @@ class InputSetupActivity : AppCompatActivity() {
                         } else {
                             InputConfig.Assignment.Axis.Direction.NEGATIVE
                         }
-                        viewModel.updateInputAssignedAxis(detectedAxis, direction)
+                        viewModel.updateInputAssignedAxis(detectedAxis, direction, event.deviceId)
                     } else {
                         viewModel.updateSlot2AxisAssignment(
                             axisCode = detectedAxis,

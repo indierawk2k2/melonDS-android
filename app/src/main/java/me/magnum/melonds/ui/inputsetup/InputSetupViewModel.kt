@@ -144,12 +144,34 @@ class InputSetupViewModel @Inject constructor(
         }
     }
 
-    fun updateInputAssignedAxis(axis: Int, direction: InputConfig.Assignment.Axis.Direction) {
-        if (_assigningCombo.value) return
+    fun updateInputAssignedAxis(axis: Int, direction: InputConfig.Assignment.Axis.Direction, deviceId: Int) {
+        if (_assigningCombo.value) {
+            updateComboAxis(axis, direction, deviceId)
+            return
+        }
         val inputUnderAssignment = _inputUnderAssignment.value ?: return
         val inputType = InputConfig.Assignment.Axis(null, axis, direction)
         setInputAssignment(inputUnderAssignment, inputType)
         focusOnNextInput(inputUnderAssignment)
+    }
+
+    /**
+     * Assigns a chord made of the single key currently held and an analog axis, such as Select + an analog trigger.
+     */
+    private fun updateComboAxis(axis: Int, direction: InputConfig.Assignment.Axis.Direction, deviceId: Int) {
+        val input = _inputUnderAssignment.value ?: return
+        if (comboKeys.size != 1 || comboDevice != deviceId) return
+        val modifier = comboKeys.first()
+        val assignment = InputConfig.Assignment.Axis(null, axis, direction, modifier)
+        val conflict = _inputConfig.value.firstOrNull { config ->
+            config.input != input && listOf(config.assignment, config.altAssignment).any { it == assignment }
+        }
+        if (conflict != null) {
+            _comboConflict.value = conflict.input
+            return
+        }
+        setInputAssignment(input, assignment)
+        focusOnNextInput(input)
     }
 
     fun clearInputAssignment(input: Input) {

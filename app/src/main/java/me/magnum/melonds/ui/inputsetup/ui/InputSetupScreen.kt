@@ -413,7 +413,10 @@ private fun Input(
                                 val axisString = MotionEvent.axisToString(assignment.axisCode)
                                 val axisPrettyName = axisString.replace("_", " ").trim()
                                 val prefix = if (assignment.direction == InputConfig.Assignment.Axis.Direction.NEGATIVE) "-" else ""
-                                "$prefix$axisPrettyName"
+                                val modifierPrefix = assignment.modifierKeyCode?.let { key ->
+                                    KeyEvent.keyCodeToString(key).replace("KEYCODE", "").replace("_", " ").trim() + " + "
+                                } ?: ""
+                                "$modifierPrefix$prefix$axisPrettyName"
                             }
                             InputConfig.Assignment.None -> ""
                         }

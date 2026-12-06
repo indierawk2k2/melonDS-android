@@ -63,12 +63,12 @@ class ControllerConfiguration(
         return null
     }
 
-    fun axisToInput(axis: Int, direction: InputConfig.Assignment.Axis.Direction): Input? {
+    fun axisToInput(axis: Int, direction: InputConfig.Assignment.Axis.Direction, modifierKeyCode: Int? = null): Input? {
         return inputMapper.firstOrNull { config ->
             val assignments = listOf(config.assignment, config.altAssignment)
             assignments.any {
                 (it as? InputConfig.Assignment.Axis)?.let { ax ->
-                    ax.axisCode == axis && ax.direction == direction
+                    ax.axisCode == axis && ax.direction == direction && ax.modifierKeyCode == modifierKeyCode
                 } ?: false
             }
         }?.input

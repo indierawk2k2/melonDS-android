@@ -33,6 +33,7 @@ class InputConfigParcelable : Parcelable {
         private const val ASSIGNMENT_KEY = 1
         private const val ASSIGNMENT_AXIS = 2
         private const val ASSIGNMENT_CHORD = 3
+        private const val ASSIGNMENT_AXIS_CHORD = 4
 
         override fun createFromParcel(parcel: Parcel): InputConfigParcelable {
             return InputConfigParcelable(parcel)
@@ -52,12 +53,13 @@ class InputConfigParcelable : Parcelable {
                     InputConfig.Assignment.Key(deviceId, keyCode, modifierKeyCode)
                 }
 
-                ASSIGNMENT_AXIS -> {
+                ASSIGNMENT_AXIS, ASSIGNMENT_AXIS_CHORD -> {
                     val hasDeviceId = parcel.readInt() != 0
                     val deviceId = if (hasDeviceId) parcel.readInt() else null
                     val axisCode = parcel.readInt()
                     val direction = InputConfig.Assignment.Axis.Direction.entries[parcel.readInt()]
-                    InputConfig.Assignment.Axis(deviceId, axisCode, direction)
+                    val modifierKeyCode = if (type == ASSIGNMENT_AXIS_CHORD) parcel.readInt() else null
+                    InputConfig.Assignment.Axis(deviceId, axisCode, direction, modifierKeyCode)
                 }
 
                 else -> InputConfig.Assignment.None
@@ -76,11 +78,12 @@ class InputConfigParcelable : Parcelable {
                 }
 
                 is InputConfig.Assignment.Axis -> {
-                    parcel.writeInt(ASSIGNMENT_AXIS)
+                    parcel.writeInt(if (assignment.modifierKeyCode == null) ASSIGNMENT_AXIS else ASSIGNMENT_AXIS_CHORD)
                     parcel.writeInt(if (assignment.deviceId != null) 1 else 0)
                     assignment.deviceId?.let(parcel::writeInt)
                     parcel.writeInt(assignment.axisCode)
                     parcel.writeInt(assignment.direction.ordinal)
+                    assignment.modifierKeyCode?.let(parcel::writeInt)
                 }
             }
         }

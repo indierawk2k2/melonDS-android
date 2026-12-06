@@ -31,10 +31,11 @@ class InputAssignmentDtoTypeAdapter : JsonSerializer<InputConfigDto.AssignmentDt
                     src.modifierKeyCode?.let { add(MODIFIER_KEY_CODE_FIELD, JsonPrimitive(it)) }
                 }
                 is InputConfigDto.AssignmentDto.Axis -> {
-                    add(TYPE_FIELD, JsonPrimitive(TYPE_AXIS))
+                    add(TYPE_FIELD, JsonPrimitive(if (src.modifierKeyCode == null) TYPE_AXIS else TYPE_CHORD))
                     addNullableInt(DEVICE_ID_FIELD, src.deviceId)
                     add(AXIS_CODE_FIELD, JsonPrimitive(src.axisCode))
                     add(DIRECTION_FIELD, context.serialize(src.direction))
+                    src.modifierKeyCode?.let { add(MODIFIER_KEY_CODE_FIELD, JsonPrimitive(it)) }
                 }
             }
         }
@@ -54,11 +55,21 @@ class InputAssignmentDtoTypeAdapter : JsonSerializer<InputConfigDto.AssignmentDt
                 deviceId = obj.optionalInt(DEVICE_ID_FIELD),
                 keyCode = obj.requiredInt(KEY_CODE_FIELD),
             )
-            TYPE_CHORD -> InputConfigDto.AssignmentDto.Key(
-                deviceId = obj.optionalInt(DEVICE_ID_FIELD),
-                keyCode = obj.requiredInt(KEY_CODE_FIELD),
-                modifierKeyCode = obj.requiredInt(MODIFIER_KEY_CODE_FIELD),
-            )
+            TYPE_CHORD -> if (obj.has(AXIS_CODE_FIELD) && !obj.has(KEY_CODE_FIELD)) {
+                // A chord whose main control is an analog axis, such as Select + an analog trigger
+                InputConfigDto.AssignmentDto.Axis(
+                    deviceId = obj.optionalInt(DEVICE_ID_FIELD),
+                    axisCode = obj.requiredInt(AXIS_CODE_FIELD),
+                    direction = context.deserialize(obj.required(DIRECTION_FIELD), InputConfig.Assignment.Axis.Direction::class.java),
+                    modifierKeyCode = obj.requiredInt(MODIFIER_KEY_CODE_FIELD),
+                )
+            } else {
+                InputConfigDto.AssignmentDto.Key(
+                    deviceId = obj.optionalInt(DEVICE_ID_FIELD),
+                    keyCode = obj.requiredInt(KEY_CODE_FIELD),
+                    modifierKeyCode = obj.requiredInt(MODIFIER_KEY_CODE_FIELD),
+                )
+            }
             TYPE_AXIS -> InputConfigDto.AssignmentDto.Axis(
                 deviceId = obj.optionalInt(DEVICE_ID_FIELD),
                 axisCode = obj.requiredInt(AXIS_CODE_FIELD),

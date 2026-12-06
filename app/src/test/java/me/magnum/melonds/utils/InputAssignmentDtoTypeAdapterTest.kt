@@ -68,6 +68,39 @@ class InputAssignmentDtoTypeAdapterTest {
     }
 
     @Test
+    fun roundTripsAxisChordAssignment() {
+        val original: InputConfigDto.AssignmentDto = InputConfigDto.AssignmentDto.Axis(
+            deviceId = null,
+            axisCode = 22,
+            direction = InputConfig.Assignment.Axis.Direction.POSITIVE,
+            modifierKeyCode = 109,
+        )
+
+        val json = gson.toJson(original, InputConfigDto.AssignmentDto::class.java)
+        val decoded = gson.fromJson(json, InputConfigDto.AssignmentDto::class.java)
+
+        assertTrue(json.contains("\"type\":\"chord\""))
+        assertTrue(decoded is InputConfigDto.AssignmentDto.Axis)
+        decoded as InputConfigDto.AssignmentDto.Axis
+        assertEquals(22, decoded.axisCode)
+        assertEquals(InputConfig.Assignment.Axis.Direction.POSITIVE, decoded.direction)
+        assertEquals(109, decoded.modifierKeyCode)
+    }
+
+    @Test
+    fun readsKeyChordAssignment() {
+        val decoded = gson.fromJson(
+            """{"type":"chord","deviceId":null,"keyCode":96,"modifierKeyCode":109}""",
+            InputConfigDto.AssignmentDto::class.java,
+        )
+
+        assertTrue(decoded is InputConfigDto.AssignmentDto.Key)
+        decoded as InputConfigDto.AssignmentDto.Key
+        assertEquals(96, decoded.keyCode)
+        assertEquals(109, decoded.modifierKeyCode)
+    }
+
+    @Test
     fun readsNoneAssignment() {
         val decoded = gson.fromJson(
             """{"type":"none"}""",

@@ -52,6 +52,7 @@ data class InputConfigDto(
             override val deviceId: Int?,
             @SerialName("axisCode") val axisCode: Int,
             @SerialName("direction") val direction: InputConfig.Assignment.Axis.Direction,
+            @SerialName("modifierKeyCode") val modifierKeyCode: Int? = null,
         ) : AssignmentDto()
     }
 
@@ -74,10 +75,11 @@ data class InputConfigDto(
                             value.modifierKeyCode?.let { put(MODIFIER_KEY_CODE_FIELD, JsonPrimitive(it)) }
                         }
                         is AssignmentDto.Axis -> {
-                            put(TYPE_FIELD, JsonPrimitive(TYPE_AXIS))
+                            put(TYPE_FIELD, JsonPrimitive(if (value.modifierKeyCode == null) TYPE_AXIS else TYPE_CHORD))
                             putNullableInt(DEVICE_ID_FIELD, value.deviceId)
                             put(AXIS_CODE_FIELD, JsonPrimitive(value.axisCode))
                             put(DIRECTION_FIELD, JsonPrimitive(value.direction.name))
+                            value.modifierKeyCode?.let { put(MODIFIER_KEY_CODE_FIELD, JsonPrimitive(it)) }
                         }
                     }
                 }
@@ -95,11 +97,21 @@ data class InputConfigDto(
                     deviceId = obj.optionalInt(DEVICE_ID_FIELD),
                     keyCode = obj.requiredInt(KEY_CODE_FIELD),
                 )
-                TYPE_CHORD -> AssignmentDto.Key(
-                    deviceId = obj.optionalInt(DEVICE_ID_FIELD),
-                    keyCode = obj.requiredInt(KEY_CODE_FIELD),
-                    modifierKeyCode = obj.requiredInt(MODIFIER_KEY_CODE_FIELD),
-                )
+                TYPE_CHORD -> if (obj.containsKey(AXIS_CODE_FIELD) && !obj.containsKey(KEY_CODE_FIELD)) {
+                    // A chord whose main control is an analog axis, such as Select + an analog trigger
+                    AssignmentDto.Axis(
+                        deviceId = obj.optionalInt(DEVICE_ID_FIELD),
+                        axisCode = obj.requiredInt(AXIS_CODE_FIELD),
+                        direction = obj.requiredEnum(DIRECTION_FIELD),
+                        modifierKeyCode = obj.requiredInt(MODIFIER_KEY_CODE_FIELD),
+                    )
+                } else {
+                    AssignmentDto.Key(
+                        deviceId = obj.optionalInt(DEVICE_ID_FIELD),
+                        keyCode = obj.requiredInt(KEY_CODE_FIELD),
+                        modifierKeyCode = obj.requiredInt(MODIFIER_KEY_CODE_FIELD),
+                    )
+                }
                 TYPE_AXIS -> AssignmentDto.Axis(
                     deviceId = obj.optionalInt(DEVICE_ID_FIELD),
                     axisCode = obj.requiredInt(AXIS_CODE_FIELD),
@@ -177,12 +189,12 @@ data class InputConfigDto(
                 assignment = when (inputConfig.assignment) {
                     is InputConfig.Assignment.None -> AssignmentDto.None
                     is InputConfig.Assignment.Key -> AssignmentDto.Key(inputConfig.assignment.deviceId, inputConfig.assignment.keyCode, inputConfig.assignment.modifierKeyCode)
-                    is InputConfig.Assignment.Axis -> AssignmentDto.Axis(inputConfig.assignment.deviceId, inputConfig.assignment.axisCode, inputConfig.assignment.direction)
+                    is InputConfig.Assignment.Axis -> AssignmentDto.Axis(inputConfig.assignment.deviceId, inputConfig.assignment.axisCode, inputConfig.assignment.direction, inputConfig.assignment.modifierKeyCode)
                 },
                 altAssignment = when (inputConfig.altAssignment) {
                     is InputConfig.Assignment.None -> AssignmentDto.None
                     is InputConfig.Assignment.Key -> AssignmentDto.Key(inputConfig.altAssignment.deviceId, inputConfig.altAssignment.keyCode, inputConfig.altAssignment.modifierKeyCode)
-                    is InputConfig.Assignment.Axis -> AssignmentDto.Axis(inputConfig.altAssignment.deviceId, inputConfig.altAssignment.axisCode, inputConfig.altAssignment.direction)
+                    is InputConfig.Assignment.Axis -> AssignmentDto.Axis(inputConfig.altAssignment.deviceId, inputConfig.altAssignment.axisCode, inputConfig.altAssignment.direction, inputConfig.altAssignment.modifierKeyCode)
                 }
             )
         }
@@ -194,12 +206,12 @@ data class InputConfigDto(
             assignment = when (assignment) {
                 is AssignmentDto.None -> InputConfig.Assignment.None
                 is AssignmentDto.Key -> InputConfig.Assignment.Key(assignment.deviceId, assignment.keyCode, assignment.modifierKeyCode)
-                is AssignmentDto.Axis -> InputConfig.Assignment.Axis(assignment.deviceId, assignment.axisCode, assignment.direction)
+                is AssignmentDto.Axis -> InputConfig.Assignment.Axis(assignment.deviceId, assignment.axisCode, assignment.direction, assignment.modifierKeyCode)
             },
             altAssignment = when (altAssignment) {
                 is AssignmentDto.None -> InputConfig.Assignment.None
                 is AssignmentDto.Key -> InputConfig.Assignment.Key(altAssignment.deviceId, altAssignment.keyCode, altAssignment.modifierKeyCode)
-                is AssignmentDto.Axis -> InputConfig.Assignment.Axis(altAssignment.deviceId, altAssignment.axisCode, altAssignment.direction)
+                is AssignmentDto.Axis -> InputConfig.Assignment.Axis(altAssignment.deviceId, altAssignment.axisCode, altAssignment.direction, altAssignment.modifierKeyCode)
             }
         )
     }

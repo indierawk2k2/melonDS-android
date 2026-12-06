@@ -35,9 +35,11 @@ class InputProcessor(private val controllerConfiguration: ControllerConfiguratio
     }
 
     private val axisStates: Map<Axis, AxisState>
+    // Axis assignments with a modifier key, such as Select + an analog trigger
+    private val axisChords: List<Axis>
     private data class DeviceKey(val deviceId: Int, val keyCode: Int)
     private data class KeyChord(val input: Input, val deviceId: Int?, val keys: Set<Int>)
-    private data class ActiveChord(val chord: KeyChord, val fromController: Boolean)
+    private data class ActiveChord(val chord: KeyChord, val fromController: Boolean, val dispatched: Boolean = true)
     private data class PressedInput(val input: Input, val fromController: Boolean)
     private val keyChords = controllerConfiguration.inputMapper.filter { !it.input.isSystemInput }.flatMap { config ->
         listOf(config.assignment, config.altAssignment).mapNotNull { assignment ->
@@ -62,11 +64,12 @@ class InputProcessor(private val controllerConfiguration: ControllerConfiguratio
             listOf(inputConfig.assignment, inputConfig.altAssignment)
         }.mapNotNull { assignment ->
             (assignment as? InputConfig.Assignment.Axis)?.let {
-                Axis(it.deviceId, it.axisCode, it.direction)
+                Axis(it.deviceId, it.axisCode, it.direction, it.modifierKeyCode)
             }
         }
 
         axisStates = axis.associateWith { AxisState(0f, false) }
+        axisChords = axis.filter { it.modifierKeyCode != null }
     }
 
     override fun onKeyEvent(keyEvent: KeyEvent): Boolean {
@@ -99,9 +102,10 @@ class InputProcessor(private val controllerConfiguration: ControllerConfiguratio
     }
 
     private fun processChordKeyEvent(event: KeyEvent, fromController: Boolean): Boolean? {
-        if (keyChords.isEmpty()) return null
+        if (keyChords.isEmpty() && axisChords.isEmpty()) return null
         val candidates = keyChords.filter { (it.deviceId == null || it.deviceId == event.deviceId) && event.keyCode in it.keys }
-        if (candidates.isEmpty()) return null
+        val isAxisChordModifier = axisChords.any { (it.deviceId == null || it.deviceId == event.deviceId) && it.modifierKeyCode == event.keyCode }
+        if (candidates.isEmpty() && !isAxisChordModifier) return null
         val key = DeviceKey(event.deviceId, event.keyCode)
         when (event.action) {
             KeyEvent.ACTION_DOWN -> {
@@ -117,8 +121,12 @@ class InputProcessor(private val controllerConfiguration: ControllerConfiguratio
                         consumedChordKeys.add(member)
                         chordSingles.remove(member)?.let { dispatchInputReleased(it.input, it.fromController) }
                     }
-                    activeChords[event.deviceId] = ActiveChord(chord, fromController)
-                    dispatchInputPressed(chord.input, fromController)
+                    // Triggers can report both a key and an axis. Do not press the input again if an axis chord already did
+                    val duplicate = isInputActiveOnAxisChord(chord.input, event.deviceId)
+                    activeChords[event.deviceId] = ActiveChord(chord, fromController, dispatched = !duplicate)
+                    if (!duplicate) {
+                        dispatchInputPressed(chord.input, fromController)
+                    }
                 } else if (key !in consumedChordKeys) {
                     controllerConfiguration.keyToInput(event.keyCode)?.let { input ->
                         chordSingles[key] = PressedInput(input, fromController)
@@ -132,7 +140,9 @@ class InputProcessor(private val controllerConfiguration: ControllerConfiguratio
                 consumedChordKeys.remove(key)
                 activeChords[event.deviceId]?.takeIf { event.keyCode in it.chord.keys }?.let {
                     activeChords.remove(event.deviceId)
-                    dispatchInputReleased(it.chord.input, it.fromController)
+                    if (it.dispatched) {
+                        dispatchInputReleased(it.chord.input, it.fromController)
+                    }
                 }
                 chordSingles.remove(key)?.let { dispatchInputReleased(it.input, it.fromController) }
                 return true
@@ -148,7 +158,7 @@ class InputProcessor(private val controllerConfiguration: ControllerConfiguratio
         chordSingles.clear()
         consumedChordKeys.clear()
         pressedChordKeys.clear()
-        chords.forEach { dispatchInputReleased(it.chord.input, it.fromController) }
+        chords.filter { it.dispatched }.forEach { dispatchInputReleased(it.chord.input, it.fromController) }
         singles.forEach { dispatchInputReleased(it.input, it.fromController) }
     }
 
@@ -168,13 +178,20 @@ class InputProcessor(private val controllerConfiguration: ControllerConfiguratio
                 }
 
                 if (axisState.shouldToggleFor(newValue = clampedValue)) {
-                    controllerConfiguration.axisToInput(axis.axisCode, axis.direction)?.let { input ->
+                    controllerConfiguration.axisToInput(axis.axisCode, axis.direction, axis.modifierKeyCode)?.let { input ->
                         if (axisState.active) {
                             axisState.active = false
-                            dispatchInputReleased(input, fromController = true)
-                        } else {
+                            if (axisState.dispatched) {
+                                dispatchInputReleased(input, fromController = true)
+                            }
+                        } else if (canActivateAxis(axis, motionEvent.deviceId)) {
                             axisState.active = true
-                            dispatchInputPressed(input, fromController = true)
+                            // Triggers can report both a key and an axis. Do not press the input again if a key chord already did
+                            axisState.dispatched = axis.modifierKeyCode == null || activeChords[motionEvent.deviceId]?.let { it.dispatched && it.chord.input == input } != true
+                            axis.modifierKeyCode?.let { consumeAxisChordModifier(DeviceKey(motionEvent.deviceId, it)) }
+                            if (axisState.dispatched) {
+                                dispatchInputPressed(input, fromController = true)
+                            }
                         }
                     }
                 }
@@ -184,6 +201,39 @@ class InputProcessor(private val controllerConfiguration: ControllerConfiguratio
         } else {
             return false
         }
+    }
+
+    /**
+     * An axis chord can only be activated while its modifier key is held. A plain axis assignment is not activated
+     * while the modifier of an axis chord on the same axis is held, so that the chord does not also trigger it.
+     */
+    private fun canActivateAxis(axis: Axis, deviceId: Int): Boolean {
+        val modifier = axis.modifierKeyCode
+        if (modifier != null) {
+            return DeviceKey(deviceId, modifier) in pressedChordKeys
+        }
+        return axisChords.none { chord ->
+            chord.axisCode == axis.axisCode && chord.direction == axis.direction &&
+                (chord.deviceId == null || chord.deviceId == deviceId) &&
+                DeviceKey(deviceId, chord.modifierKeyCode!!) in pressedChordKeys
+        }
+    }
+
+    private fun isInputActiveOnAxisChord(input: Input, deviceId: Int): Boolean {
+        return axisStates.any { (axis, state) ->
+            axis.modifierKeyCode != null && state.active && state.dispatched &&
+                (axis.deviceId == null || axis.deviceId == deviceId) &&
+                controllerConfiguration.axisToInput(axis.axisCode, axis.direction, axis.modifierKeyCode) == input
+        }
+    }
+
+    /**
+     * Marks the modifier of an axis chord as consumed and releases the input it was dispatched as, if any, so that the
+     * modifier does not stay pressed in the game while the chord is active.
+     */
+    private fun consumeAxisChordModifier(modifierKey: DeviceKey) {
+        consumedChordKeys.add(modifierKey)
+        chordSingles.remove(modifierKey)?.let { dispatchInputReleased(it.input, it.fromController) }
     }
 
     override fun onMotionEventSlot2(motionEvent: MotionEvent): Boolean {
@@ -339,11 +389,13 @@ class InputProcessor(private val controllerConfiguration: ControllerConfiguratio
         val deviceId: Int?,
         val axisCode: Int,
         val direction: InputConfig.Assignment.Axis.Direction,
+        val modifierKeyCode: Int? = null,
     )
 
     private data class AxisState(
         var value: Float,
         var active: Boolean,
+        var dispatched: Boolean = true,
     ) {
         fun shouldToggleFor(newValue: Float): Boolean {
             return if (active) {
