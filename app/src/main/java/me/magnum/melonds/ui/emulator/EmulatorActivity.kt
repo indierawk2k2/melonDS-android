@@ -294,6 +294,7 @@ class EmulatorActivity : AppCompatActivity() {
         onOverlaysPresent = {
             enableScreenTimeOut()
             presentation?.setPauseOverlayVisibility(true)
+            releaseControllerInputs()
         }
     )
 
@@ -748,6 +749,17 @@ class EmulatorActivity : AppCompatActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         setupFullscreen()
+        if (!hasFocus) {
+            releaseControllerInputs()
+        }
+    }
+
+    private fun releaseControllerInputs() {
+        // Release events are not delivered while the emulator does not have input focus. Release everything now so that no
+        // input remains stuck once focus returns
+        if (::nativeInputListener.isInitialized) {
+            nativeInputListener.releaseAllInputs()
+        }
     }
 
     private fun setupFullscreen() {

@@ -130,6 +130,19 @@ class ControllerInputHandler(
         return isControlBound(deviceId, control)
     }
 
+    /**
+     * Releases all inputs that are currently pressed and forgets the state of all controls. Should be called when the
+     * controller events stop being delivered (for example, when a dialog takes focus), since release events will be lost.
+     */
+    fun releaseAllInputs() {
+        val inputsToRelease = pressedSingleInputs.values + activeCombinations.values.map { it.input }
+        pressedControls.clear()
+        pressedSingleInputs.clear()
+        activeCombinations.clear()
+        consumedControls.clear()
+        inputsToRelease.forEach(onInputReleased)
+    }
+
     fun isControlBound(deviceId: Int, control: Control): Boolean {
         return singleBindings.any { it.matches(deviceId, control) } || combinationBindings.any {
             it.matches(deviceId, control) || (control is Control.Key && it.usesModifier(deviceId, control.keyCode))

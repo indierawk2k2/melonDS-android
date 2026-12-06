@@ -75,6 +75,14 @@ class InputProcessor(controllerConfiguration: ControllerConfiguration, private v
         }
     }
 
+    override fun releaseAllInputs() {
+        axisStates.values.forEach {
+            it.value = 0f
+            it.active = false
+        }
+        controllerInputHandler.releaseAllInputs()
+    }
+
     private fun dispatchInputPressed(input: Input) {
         if (input.isSystemInput) {
             systemInputListener.onKeyPress(input)

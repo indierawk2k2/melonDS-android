@@ -190,4 +190,17 @@ class ControllerInputHandlerTest {
         assertFalse(handler.onControlReleased(DEVICE_ID, UNBOUND))
         assertTrue(events.isEmpty())
     }
+
+    @Test
+    fun releaseAllInputsReleasesHeldInputsAndForgetsModifiers() {
+        val handler = defaultHandler()
+
+        handler.onControlPressed(DEVICE_ID, SELECT)
+        handler.onControlPressed(DEVICE_ID, BUTTON_R1)
+        handler.releaseAllInputs()
+        // Select was released while the emulator did not have focus. Pressing A must not trigger the combination
+        handler.onControlPressed(DEVICE_ID, BUTTON_A)
+
+        assertEquals(listOf("press SELECT", "release SELECT", "press QUICK_SAVE", "release QUICK_SAVE", "press B"), events)
+    }
 }
