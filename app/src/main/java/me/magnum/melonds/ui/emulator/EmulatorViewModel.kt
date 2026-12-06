@@ -479,6 +479,7 @@ class EmulatorViewModel @Inject constructor(
 
     private val _currentFps = MutableStateFlow<Int?>(null)
     val currentFps = _currentFps.asStateFlow()
+    private var fpsCounterPositionOverride: FpsCounterPosition? = null
 
     private val _renderedInternalResolution = MutableStateFlow<Pair<Int, Int>?>(null)
     val renderedInternalResolution = _renderedInternalResolution.asStateFlow()
@@ -1336,6 +1337,8 @@ class EmulatorViewModel @Inject constructor(
     }
 
     fun onSettingsChanged(resumeWhenFinished: Boolean = false) {
+        // The FPS counter position may have been changed in the settings. Discard any temporary override
+        fpsCounterPositionOverride = null
         if (resumeWhenFinished) {
             resumeAfterSettingsReconciliation.set(true)
         }
@@ -3097,7 +3100,16 @@ class EmulatorViewModel @Inject constructor(
     }
 
     fun getFpsCounterPosition(): FpsCounterPosition {
-        return settingsRepository.getFpsCounterPosition()
+        return fpsCounterPositionOverride ?: settingsRepository.getFpsCounterPosition()
+    }
+
+    fun toggleFpsCounter() {
+        fpsCounterPositionOverride = if (getFpsCounterPosition() == FpsCounterPosition.HIDDEN) {
+            // Show the counter in the configured position, or in the top left corner if it is configured to be hidden
+            settingsRepository.getFpsCounterPosition().takeUnless { it == FpsCounterPosition.HIDDEN } ?: FpsCounterPosition.TOP_LEFT
+        } else {
+            FpsCounterPosition.HIDDEN
+        }
     }
 
     fun getRenderedIrPosition(): FpsCounterPosition {

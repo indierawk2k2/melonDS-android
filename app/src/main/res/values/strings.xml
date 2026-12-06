@@ -1185,6 +1185,7 @@
     <string name="wfc_settings_reset_summary">Return to the previous internal profile. Files in the selected folder are kept.</string>
     <string name="wfc_settings_error">The folder must be writable and wfcsettings.bin must be empty or exactly 2304 bytes. Check access and the file before trying again.</string>
     <string name="input_screenshot">Take screenshot</string>
+    <string name="input_toggle_fps_counter">Toggle FPS counter</string>
     <string name="screenshot_directory">Screenshot folder</string>
     <string name="screenshot_directory_default">App storage / screenshots</string>
     <string name="screenshot_saved">Screenshot saved: %1$s</string>

@@ -373,6 +373,11 @@ open class EmulatorActivity : AppCompatActivity() {
             viewModel.takeScreenshot()
         }
 
+        override fun onToggleFpsCounter() {
+            viewModel.toggleFpsCounter()
+            setupFpsCounter()
+        }
+
         override fun onRewind() {
             viewModel.onOpenRewind()
         }
