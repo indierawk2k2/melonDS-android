@@ -168,16 +168,14 @@ private fun Input(
                     assignments.joinToString(" / ") { assignment ->
                         when (assignment) {
                             is InputConfig.Assignment.Key -> {
-                                assignment.keyCodes.joinToString(" + ") { keyCode ->
-                                    val keyCodeString = KeyEvent.keyCodeToString(keyCode)
-                                    keyCodeString.replace("KEYCODE", "").replace("_", " ").trim()
-                                }
+                                assignment.keyCodes.joinToString(" + ") { getKeyName(it) }
                             }
                             is InputConfig.Assignment.Axis -> {
                                 val axisString = MotionEvent.axisToString(assignment.axisCode)
                                 val axisPrettyName = axisString.replace("_", " ").trim()
                                 val prefix = if (assignment.direction == InputConfig.Assignment.Axis.Direction.NEGATIVE) "-" else ""
-                                "$prefix$axisPrettyName"
+                                val modifiers = assignment.modifierKeyCodes.map { getKeyName(it) }
+                                (modifiers + "$prefix$axisPrettyName").joinToString(" + ")
                             }
                             InputConfig.Assignment.None -> ""
                         }
@@ -232,6 +230,11 @@ private fun WaitingForInputOverlay(onCancel: () -> Unit) {
             }
         }
     }
+}
+
+private fun getKeyName(keyCode: Int): String {
+    val keyCodeString = KeyEvent.keyCodeToString(keyCode)
+    return keyCodeString.replace("KEYCODE", "").replace("_", " ").trim()
 }
 
 @Composable

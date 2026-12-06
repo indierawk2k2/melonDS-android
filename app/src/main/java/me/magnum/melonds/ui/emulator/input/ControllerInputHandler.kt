@@ -54,7 +54,7 @@ class ControllerInputHandler(
             listOf(inputConfig.assignment, inputConfig.altAssignment).mapNotNull { assignment ->
                 when (assignment) {
                     is InputConfig.Assignment.Key -> Binding(inputConfig.input, assignment.deviceId, Control.Key(assignment.keyCode), assignment.modifierKeyCodes)
-                    is InputConfig.Assignment.Axis -> Binding(inputConfig.input, assignment.deviceId, Control.Axis(assignment.axisCode, assignment.direction), emptyList())
+                    is InputConfig.Assignment.Axis -> Binding(inputConfig.input, assignment.deviceId, Control.Axis(assignment.axisCode, assignment.direction), assignment.modifierKeyCodes)
                     InputConfig.Assignment.None -> null
                 }
             }

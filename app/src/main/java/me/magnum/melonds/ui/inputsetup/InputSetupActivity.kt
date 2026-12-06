@@ -86,7 +86,11 @@ class InputSetupActivity : AppCompatActivity() {
                     } else {
                         InputConfig.Assignment.Axis.Direction.NEGATIVE
                     }
-                    viewModel.updateInputAssignedAxis(detectedAxis, direction)
+                    // Keys that are being held while the axis is moved are used as modifiers
+                    val modifierKeyCodes = pressedKeysUnderAssignment.toList()
+                    keysToConsumeAfterAssignment.addAll(pressedKeysUnderAssignment)
+                    pressedKeysUnderAssignment.clear()
+                    viewModel.updateInputAssignedAxis(detectedAxis, direction, modifierKeyCodes)
                 }
                 return true
             }

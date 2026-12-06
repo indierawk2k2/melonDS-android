@@ -20,6 +20,7 @@ class ControllerInputHandlerTest {
         val BUTTON_B = ControllerInputHandler.Control.Key(KeyEvent.KEYCODE_BUTTON_B)
         val BUTTON_R1 = ControllerInputHandler.Control.Key(KeyEvent.KEYCODE_BUTTON_R1)
         val UNBOUND = ControllerInputHandler.Control.Key(KeyEvent.KEYCODE_BUTTON_THUMBL)
+        val RIGHT_TRIGGER = ControllerInputHandler.Control.Axis(MotionEvent.AXIS_RTRIGGER, InputConfig.Assignment.Axis.Direction.POSITIVE)
         val STICK_LEFT = ControllerInputHandler.Control.Axis(MotionEvent.AXIS_X, InputConfig.Assignment.Axis.Direction.NEGATIVE)
     }
 
@@ -202,5 +203,23 @@ class ControllerInputHandlerTest {
         handler.onControlPressed(DEVICE_ID, BUTTON_A)
 
         assertEquals(listOf("press SELECT", "release SELECT", "press QUICK_SAVE", "release QUICK_SAVE", "press B"), events)
+    }
+
+    @Test
+    fun axisCanBeUsedAsMainControlOfCombination() {
+        val handler = createHandler(
+            InputConfig(Input.SELECT, InputConfig.Assignment.Key(null, KeyEvent.KEYCODE_BUTTON_SELECT)),
+            InputConfig(Input.FAST_FORWARD, InputConfig.Assignment.Axis(null, MotionEvent.AXIS_RTRIGGER, InputConfig.Assignment.Axis.Direction.POSITIVE, listOf(KeyEvent.KEYCODE_BUTTON_SELECT))),
+        )
+
+        // Without the modifier, the trigger does nothing
+        assertTrue(handler.onControlPressed(DEVICE_ID, RIGHT_TRIGGER))
+        assertTrue(handler.onControlReleased(DEVICE_ID, RIGHT_TRIGGER))
+        handler.onControlPressed(DEVICE_ID, SELECT)
+        handler.onControlPressed(DEVICE_ID, RIGHT_TRIGGER)
+        handler.onControlReleased(DEVICE_ID, RIGHT_TRIGGER)
+        handler.onControlReleased(DEVICE_ID, SELECT)
+
+        assertEquals(listOf("press SELECT", "release SELECT", "press FAST_FORWARD", "release FAST_FORWARD"), events)
     }
 }

@@ -12,7 +12,7 @@ data class InputConfig(
             val keyCodes: List<Int>
                 get() = modifierKeyCodes + keyCode
         }
-        data class Axis(override val deviceId: Int?, val axisCode: Int, val direction: Direction) : Assignment(deviceId) {
+        data class Axis(override val deviceId: Int?, val axisCode: Int, val direction: Direction, val modifierKeyCodes: List<Int> = emptyList()) : Assignment(deviceId) {
             enum class Direction {
                 POSITIVE,
                 NEGATIVE,

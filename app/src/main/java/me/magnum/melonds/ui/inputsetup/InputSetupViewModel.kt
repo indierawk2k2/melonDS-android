@@ -48,9 +48,9 @@ class InputSetupViewModel @Inject constructor(private val settingsRepository: Se
         focusOnNextInput(inputUnderAssignment)
     }
 
-    fun updateInputAssignedAxis(axis: Int, direction: InputConfig.Assignment.Axis.Direction) {
+    fun updateInputAssignedAxis(axis: Int, direction: InputConfig.Assignment.Axis.Direction, modifierKeyCodes: List<Int> = emptyList()) {
         val inputUnderAssignment = _inputUnderAssignment.value ?: return
-        val inputType = InputConfig.Assignment.Axis(null, axis, direction)
+        val inputType = InputConfig.Assignment.Axis(null, axis, direction, modifierKeyCodes.distinct())
         setInputAssignment(inputUnderAssignment, inputType)
         focusOnNextInput(inputUnderAssignment)
     }

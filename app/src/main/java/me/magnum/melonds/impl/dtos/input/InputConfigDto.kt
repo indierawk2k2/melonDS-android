@@ -36,6 +36,7 @@ data class InputConfigDto(
             override val deviceId: Int?,
             @SerialName("axisCode") val axisCode: Int,
             @SerialName("direction") val direction: InputConfig.Assignment.Axis.Direction,
+            @SerialName("modifierKeyCodes") val modifierKeyCodes: List<Int> = emptyList(),
         ) : AssignmentDto()
     }
 
@@ -46,12 +47,12 @@ data class InputConfigDto(
                 assignment = when (inputConfig.assignment) {
                     is InputConfig.Assignment.None -> AssignmentDto.None
                     is InputConfig.Assignment.Key -> AssignmentDto.Key(inputConfig.assignment.deviceId, inputConfig.assignment.keyCode, inputConfig.assignment.modifierKeyCodes)
-                    is InputConfig.Assignment.Axis -> AssignmentDto.Axis(inputConfig.assignment.deviceId, inputConfig.assignment.axisCode, inputConfig.assignment.direction)
+                    is InputConfig.Assignment.Axis -> AssignmentDto.Axis(inputConfig.assignment.deviceId, inputConfig.assignment.axisCode, inputConfig.assignment.direction, inputConfig.assignment.modifierKeyCodes)
                 },
                 altAssignment = when (inputConfig.altAssignment) {
                     is InputConfig.Assignment.None -> AssignmentDto.None
                     is InputConfig.Assignment.Key -> AssignmentDto.Key(inputConfig.altAssignment.deviceId, inputConfig.altAssignment.keyCode, inputConfig.altAssignment.modifierKeyCodes)
-                    is InputConfig.Assignment.Axis -> AssignmentDto.Axis(inputConfig.altAssignment.deviceId, inputConfig.altAssignment.axisCode, inputConfig.altAssignment.direction)
+                    is InputConfig.Assignment.Axis -> AssignmentDto.Axis(inputConfig.altAssignment.deviceId, inputConfig.altAssignment.axisCode, inputConfig.altAssignment.direction, inputConfig.altAssignment.modifierKeyCodes)
                 }
             )
         }
@@ -63,12 +64,12 @@ data class InputConfigDto(
             assignment = when (assignment) {
                 is AssignmentDto.None -> InputConfig.Assignment.None
                 is AssignmentDto.Key -> InputConfig.Assignment.Key(assignment.deviceId, assignment.keyCode, assignment.modifierKeyCodes)
-                is AssignmentDto.Axis -> InputConfig.Assignment.Axis(assignment.deviceId, assignment.axisCode, assignment.direction)
+                is AssignmentDto.Axis -> InputConfig.Assignment.Axis(assignment.deviceId, assignment.axisCode, assignment.direction, assignment.modifierKeyCodes)
             },
             altAssignment = when (altAssignment) {
                 is AssignmentDto.None -> InputConfig.Assignment.None
                 is AssignmentDto.Key -> InputConfig.Assignment.Key(altAssignment.deviceId, altAssignment.keyCode, altAssignment.modifierKeyCodes)
-                is AssignmentDto.Axis -> InputConfig.Assignment.Axis(altAssignment.deviceId, altAssignment.axisCode, altAssignment.direction)
+                is AssignmentDto.Axis -> InputConfig.Assignment.Axis(altAssignment.deviceId, altAssignment.axisCode, altAssignment.direction, altAssignment.modifierKeyCodes)
             }
         )
     }
